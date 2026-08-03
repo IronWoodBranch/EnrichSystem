@@ -22,7 +22,7 @@ namespace EnrichSystem.Infrastructure.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
-            modelBuilder.Entity("EnrichSystem.Domain.DailyRoutines.DailyRoutine", b =>
+            modelBuilder.Entity("EnrichSystem.Domain.DailyRoutines.DailyRoutineDefination", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -147,6 +147,38 @@ namespace EnrichSystem.Infrastructure.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("Quests");
+                });
+
+            modelBuilder.Entity("EnrichSystem.Infrastructure.DBModels.DailyRoutineRecord.DailyRoutineLedgerEntity", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<double>("Amount")
+                        .HasColumnType("float");
+
+                    b.Property<int>("CurrencyType")
+                        .HasColumnType("int");
+
+                    b.Property<int>("DailyRoutineId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("DailyRoutineName")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("Date")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsCompleted")
+                        .HasColumnType("bit");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("DailyRoutineRecords");
                 });
 #pragma warning restore 612, 618
         }

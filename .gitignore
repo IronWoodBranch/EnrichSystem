@@ -14,3 +14,7 @@
 **/node_modules/
 **/dist/
 **/.vite/
+backend/enrichsystem.db
+backend/enrichsystem.db-*
+.dotnet-home/
+.nuget-packages/
