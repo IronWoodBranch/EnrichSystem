@@ -1,16 +1,44 @@
-# Visual Studio
-.vs/
-**/.vs/
-*.suo
-*.user
-*.userosscache
-*.sln.docstates
+# Local/private data
+.env
+.env.*
+!.env.example
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+dist/
+build/
+.coverage
+htmlcov/
+data/
+backups/
+*.dump
+*.sql
+*.log
+node_modules/
+*.db*
+*.sqlite*
 
-# .NET build outputs
-**/bin/
-**/obj/
-
-# Node
-**/node_modules/
-**/dist/
-**/.vite/
+# Local models, credentials and runtime artifacts
+.ollama/
+models/
+*.gguf
+*.safetensors
+*.onnx
+*.pt
+*.pth
+*.ckpt
+*.bin
+*.pem
+*.key
+*.pfx
+*.bak
+*.backup
+*.sql.gz
+*.log.*
+logs/
+pgdata/
+venv/
+.vite/
