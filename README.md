@@ -4,7 +4,11 @@
 
 ## Windows 11 快速启动
 
-从 [GitHub 下载当前开发分支 ZIP](https://github.com/IronWoodBranch/EnrichSystem/archive/refs/heads/feature/lifeagent-v0.1.zip)，完整解压到固定的私人目录。无需 Git 或 PowerShell 脚本。先保留旧目录和数据。
+从 [GitHub 下载当前开发分支 ZIP](https://github.com/IronWoodBranch/EnrichSystem/archive/refs/heads/feature/lifeagent-v0.1.zip)，完整解压到固定的私人目录。先保留旧目录和数据。
+
+**首次自动安装**：使用普通账户双击解压目录的 `Install.cmd`。需要 Windows 11 的 WinGet。它检查并按需安装 Git、Node.js LTS、uv、Ollama 和 Docker Desktop，通过 uv 准备 Python 3.12。管理员授权、Docker 首次许可与系统重启需要本人处理。重启后重新运行同一目录的 Install.cmd。安装器只在源码匹配远端时为 ZIP 补充 Git 元数据，不会覆盖已有文件或推送。Docker 就绪后自动调用 Start.cmd，数据库与网站均仅监听本机。首次下载模型前会询问。若 Ollama 已在后台运行，请按下方步骤设置本地模式。
+
+### 已安装工具时手动启动
 
 1. 安装 [Node.js LTS](https://nodejs.org/)（推荐 24）和 [Docker Desktop](https://docs.docker.com/desktop/setup/install/windows-install/)，启动 Docker Desktop 的 Linux 容器引擎。需要 [uv](https://docs.astral.sh/uv/)，缺少时启动器会询问是否通过 WinGet 安装。uv 会准备 Python 3.12。
 2. 在 Windows 用户环境变量中设置 `OLLAMA_NO_CLOUD=1`，完全退出并重新打开 Ollama。用 `ollama list` 确认本地模型。默认使用 `qwen3:4b`，如使用其他模型，首次运行后在 .env 修改 LIFEAGENT_OLLAMA_MODEL 并重启。启动器不会下载模型。
