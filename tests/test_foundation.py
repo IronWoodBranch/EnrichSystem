@@ -26,3 +26,20 @@ def test_unknown_timezone_rejected():
 def test_missing_database_fails_explicitly():
     with pytest.raises(RuntimeError, match="LIFEAGENT_DATABASE_URL"):
         create_database_engine(Settings(_env_file=None, database_url=None))
+
+
+def test_reject_non_postgres_url():
+    with pytest.raises(ValueError, match="PostgreSQL"):
+        create_database_engine(Settings(_env_file=None, database_url="sqlite:///unused.db"))
+
+
+def test_postgres_password_preserves_special_characters():
+    settings = Settings(
+        _env_file=None,
+        database_url="postgresql://lifeagent@127.0.0.1/lifeagent",
+        postgres_password="fictional@:/#%",
+    )
+    engine = create_database_engine(settings)
+    assert engine.url.drivername == "postgresql+psycopg"
+    assert engine.url.password == "fictional@:/#%"
+    assert "fictional" not in str(engine.url)

@@ -9,7 +9,10 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(
         env_prefix="LIFEAGENT_", env_file=".env", extra="ignore"
     )
-    database_url: SecretStr | None = SecretStr("sqlite+pysqlite:///lifeagent.db")
+    database_url: SecretStr | None = SecretStr(
+        "postgresql+psycopg://lifeagent@127.0.0.1:5432/lifeagent"
+    )
+    postgres_password: SecretStr | None = None
     ollama_base_url: str = "http://127.0.0.1:11434"
     ollama_model: str = "qwen3:4b"
     mock: bool = False

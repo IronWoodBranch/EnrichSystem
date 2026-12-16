@@ -8,3 +8,4 @@
 - 未知保持 null。LLM 只生成候选结构，用户确认后才能计入统计。统计和目标进度由程序计算。反馈区分事实、推测、建议，避免因果断言与医学诊断。
 - 不自动下载模型或更改系统安全设置。明确分开报告 Mock、真实模型和数据库验证。
 - 保持 README、docs/ARCHITECTURE、ROADMAP、DECISIONS、LEARNING_LOG 和 LEARNING_GUIDE 与现有实现一致。
+- 使用 PostgreSQL 17，禁止静默回退到文件数据库。测试前确认是开发库，测试数据只写独立临时 schema。

@@ -60,7 +60,7 @@
 
 **取舍**　短事务避开模型等待，JSON 数组简化整篇保存。按时段加载后在 Python 聚合，规模扩大时需要测量内存开销。已知时长合计为零可能意味着全部未知，应同时查看 unknown。
 
-**练习与验证**　参考 [SQLAlchemy 事务](https://docs.sqlalchemy.org/en/20/core/connections.html) 和 [Alembic 迁移](https://alembic.sqlalchemy.org/en/latest/autogenerate.html)。先把分组计算提取为纯函数，再加跨年周、零分钟和全未知样例。运行 `uv run pytest -k journal`，按 README 切换专用 PostgreSQL 测试库再跑一次。比较修改前后的统计 JSON。
+**练习与验证**　参考 [SQLAlchemy 事务](https://docs.sqlalchemy.org/en/20/core/connections.html) 和 [Alembic 迁移](https://alembic.sqlalchemy.org/en/latest/autogenerate.html)。先把分组计算提取为纯函数，再加跨年周、零分钟和全未知样例。运行 `uv run pytest -k journal`，观察 tests/test_flow.py 中 engine 如何创建独立 PostgreSQL schema 并使用 Alembic 迁移。比较修改前后的统计 JSON。
 
 ## 5. Context Engineering 与反馈
 

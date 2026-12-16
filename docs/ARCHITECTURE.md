@@ -1,6 +1,6 @@
 # V0.1 数据流
 
-单用户、单进程。FastAPI 同源托管 web/dist，SQLAlchemy Core 访问 SQLite 或 PostgreSQL，Ollama 独立运行。配置从环境变量和根目录 .env 加载，修改后重启。前端只访问相对路径 /api。模型不能访问数据库。
+单用户、单进程。FastAPI 同源托管 web/dist，SQLAlchemy Core 通过 psycopg 访问 PostgreSQL 17。Compose 和应用共用 .env 中的本机密码，Alembic 与运行时共用连接工厂，Ollama 独立运行。配置从环境变量和根目录 .env 加载，修改后重启。前端只访问相对路径 /api。模型不能访问数据库。
 
 1. web/main.tsx 的 App 通过 GET /api/config 获取时区对应的今天、类别和模型名。用户选择归属日，输入原文。POST /api/entries 接收 Input，先提交 entries 行，版本 0，未确认。
 2. main.record 在事务外调用 ai.extract。llm.Ollama.chat 只向回环服务发送模型名查询 /api/show，检查远程来源后再 POST /api/chat。messages 把原文放在 user 消息中，format 由 Extraction 的 JSON Schema 生成。

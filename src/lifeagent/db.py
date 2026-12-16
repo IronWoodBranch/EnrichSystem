@@ -12,7 +12,7 @@ from sqlalchemy import (
     Text,
     create_engine,
 )
-from sqlalchemy.engine import Engine
+from sqlalchemy.engine import Engine, make_url
 
 from lifeagent.config import Settings
 
@@ -20,8 +20,14 @@ from lifeagent.config import Settings
 def create_database_engine(settings: Settings) -> Engine:
     if settings.database_url is None:
         raise RuntimeError("Configure LIFEAGENT_DATABASE_URL before using persistence")
+    url = make_url(settings.database_url.get_secret_value())
+    if url.drivername not in {"postgresql", "postgresql+psycopg"}:
+        raise ValueError("LIFEAGENT_DATABASE_URL must point to PostgreSQL")
+    url = url.set(drivername="postgresql+psycopg")
+    if not url.password and settings.postgres_password:
+        url = url.set(password=settings.postgres_password.get_secret_value())
     return create_engine(
-        settings.database_url.get_secret_value(),
+        url,
         pool_pre_ping=True,
         hide_parameters=True,
     )

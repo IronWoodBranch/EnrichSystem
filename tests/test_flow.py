@@ -1,15 +1,18 @@
 import json
-import os
+from uuid import uuid4
 from datetime import date
 
 import httpx
 import pytest
 from fastapi.testclient import TestClient
+from alembic import command
+from alembic.config import Config
 from sqlalchemy import create_engine, select
+from sqlalchemy.schema import CreateSchema, DropSchema
 
 from lifeagent.ai import extract, feedback
 from lifeagent.config import Settings
-from lifeagent.db import entries, metadata, reports
+from lifeagent.db import create_database_engine, entries, reports
 from lifeagent.llm import MockClient, Ollama
 from lifeagent.main import create_app
 from lifeagent.schemas import Input
@@ -78,16 +81,25 @@ def test_context():
 
 
 @pytest.fixture
-def engine(tmp_path):
-    url = os.getenv("LIFE_TEST_URL")
-    if url:
-        # Explicitly isolated disposable database, migrated before running this suite.
-        assert "/lifeagent_test?" in url
-    db = create_engine(url or f"sqlite:///{tmp_path}/test.db")
-    if not url:
-        metadata.create_all(db)
-    yield db
-    db.dispose()
+def engine():
+    # A unique schema with no public fallback, even when a migration fails.
+    admin = create_database_engine(Settings())
+    schema = "test_" + uuid4().hex
+    with admin.begin() as conn:
+        conn.execute(CreateSchema(schema))
+    db = create_engine(
+        admin.url, connect_args={"options": f"-csearch_path={schema}"}, hide_parameters=True
+    )
+    try:
+        config = Config("alembic.ini")
+        config.attributes["engine"] = db
+        command.upgrade(config, "head")
+        yield db
+    finally:
+        db.dispose()
+        with admin.begin() as conn:
+            conn.execute(DropSchema(schema, cascade=True))
+        admin.dispose()
 
 
 def test_journal(engine):

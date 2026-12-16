@@ -7,3 +7,7 @@
 云端验证采用固定 Mock 和 HTTPX 模拟传输。测试发现 SQLAlchemy 列集合的 items 方法遮蔽同名列，改用按键取列。SQLite、PostgreSQL 17 和 Chromium 的 390px、1280px 场景都已验证。真实 Ollama、Windows 环境及模型准确性尚待家庭设备实测。
 
 后续每轮记录虚构输入、预期、实际输出、耗时、失败原因、单项改动和回归结果。不要复制私人日记、数据库原始行或凭据。
+
+## 2026-12-16 · 统一 PostgreSQL 17
+
+停止使用 SQLite 默认路径。首次启动只生成一次数据库密码，容器和应用共用。集成测试按用例隔离 schema，避免虚构记录进入日常表。已在原生 PostgreSQL 17 通过迁移检查、16 项测试和统计 API 读取。Windows 启动器、Docker Desktop 和真实模型尚待本机验证。

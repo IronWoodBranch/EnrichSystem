@@ -7,7 +7,7 @@
 - [x] FastAPI、React、Ollama 协议、结构化提取和人工核对
 - [x] 原文与活动持久化、历史编辑删除、迁移、日周统计和周目标
 - [x] 受约束的模型反馈、调试记录、离线补录、独立探针
-- [x] SQLite 与 PostgreSQL 集成测试，Mock 浏览器流程，Windows 启动指南
+- [x] PostgreSQL 17 集成测试与独立 schema 隔离，Mock 浏览器流程，Windows 启动指南
 - [ ] 在家庭 Windows 11 电脑验证真实 Ollama 输出、耗时、显存占用和中文提取准确性
 - [ ] 用匿名失败样例评估长文本、相对日期、跨午夜和建议实用性
 
