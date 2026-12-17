@@ -4,7 +4,7 @@
 
 ## Windows 11 快速启动
 
-从 [GitHub 下载当前开发分支 ZIP](https://github.com/IronWoodBranch/EnrichSystem/archive/refs/heads/feature/lifeagent-v0.1.zip)，完整解压到固定的私人目录。先保留旧目录和数据。
+从 [GitHub 下载当前开发分支 ZIP](https://github.com/IronWoodBranch/EnrichSystem/archive/refs/heads/feature/lifeagent-reading-list.zip)，完整解压到固定的私人目录。先保留旧目录和数据。
 
 **首次自动安装**：使用普通账户双击解压目录的 `Install.cmd`。需要 Windows 11 的 WinGet。它检查并按需安装 Git、Node.js LTS、uv、Ollama 和 Docker Desktop，通过 uv 准备 Python 3.12。管理员授权、Docker 首次许可与系统重启需要本人处理。重启后重新运行同一目录的 Install.cmd。安装器只在源码匹配远端时为 ZIP 补充 Git 元数据，不会覆盖已有文件或推送。Docker 就绪后自动调用 Start.cmd，数据库与网站均仅监听本机。首次下载模型前会询问。若 Ollama 已在后台运行，请按下方步骤设置本地模式。
 
@@ -47,3 +47,14 @@ Compose 仅将数据库映射到 127.0.0.1:5432。请备份 .env 和数据库，
 `uv run pytest -q` 需要可连接的本地 PostgreSQL 开发库。每个集成测试创建随机独立 schema，运行真实迁移，并在结束后删除该临时 schema。测试使用模拟模型和虚构记录。只检查模型协议时可执行 `uv run pytest -k protocol`。临时演示可在独立 CMD 窗口运行 `set LIFEAGENT_MOCK=true` 再启动，使用单独的开发库，关闭该终端后恢复真实模型。
 
 [架构](docs/ARCHITECTURE.md) · [学习指南](docs/LEARNING_GUIDE.md) · [路线](docs/ROADMAP.md) · [决策](docs/DECISIONS.md) · [学习记录](docs/LEARNING_LOG.md)
+
+## 阅读书单
+
+本分支为 `feature/lifeagent-reading-list`。已有开发环境升级前先备份数据库，保留原来的 .env 和 PostgreSQL 数据卷。确认连接的是预期数据库，启动数据库后运行 `uv run alembic upgrade head`。已有旧版 web/dist 时也要执行 `npm --prefix web ci` 和 `npm --prefix web run build`，再重启服务。新解压目录可能使用不同的 Compose 项目名，请先核对数据卷。
+
+1. 在书单添加虚构的《星港地图》120 页和《纸船日志》80 页。在「编辑书籍」可调整书名、日期、总页数、备注与完成状态。
+2. 给第一本记到 120 页、20 分钟，再在同日改为 30 页并清空分钟。应由已完成变成在读 25%，详情中当天只有一条记录，时长未知，操作历史有两次。手动标记完成后回退页数仍保持完成。移除第二本，再从「已删除」恢复。
+3. 在空白日使用上文日记样例，核对三项活动，为阅读选第一本，填 48 页、书单当日累计 34 分钟，日记阅读仍填 25 分钟。确认后书单显示 40%，详情来源为日记确认。日记仍为 55 已知分钟、1 项未知。生成每日和每周反馈，分别检查日记事实、书单事实、阅读评价和生活建议。演示模式固定提取一条阅读，需手动补齐其他活动。
+4. 补记先选择日期，再记进度。每次提交都会设置书的当前页，包括补记旧日期。分钟填写当天累计值，同书同日以最后一次为准。自动完成日期取操作当天，可在编辑中更正。修改或删除日记不会撤销书单操作。若确认后提示书单未更新，请在书单手动修正。
+
+书单 API 见本机 /docs。GET /api/books 与 GET /api/books/deleted 可传 day。POST /api/books 添加，GET、PUT、DELETE /api/books/{id} 分别查看、编辑和移除。该路径下 POST /restore 恢复，PUT /progress 接收 day、current_page、minutes，GET /sessions 和 GET /history 分别查看每日记录和操作历史。软删除保留数据。

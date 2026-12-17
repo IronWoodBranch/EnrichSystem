@@ -3,8 +3,11 @@
 from sqlalchemy import (
     JSON,
     Boolean,
+    CheckConstraint,
     Column,
     Date,
+    DateTime,
+    ForeignKey,
     Integer,
     MetaData,
     String,
@@ -58,4 +61,47 @@ reports = Table(
     Column("id", String, primary_key=True),
     Column("facts", JSON),
     Column("trace", JSON),
+)
+
+books = Table(
+    "books",
+    metadata,
+    Column("id", String, primary_key=True),
+    Column("title", Text, nullable=False),
+    Column("total_pages", Integer, nullable=False),
+    Column("current_page", Integer, nullable=False),
+    Column("completed", Boolean, nullable=False),
+    Column("manually_completed", Boolean, nullable=False),
+    Column("notes", Text, nullable=False),
+    Column("started_on", Date, nullable=False),
+    Column("finished_on", Date),
+    Column("deleted_at", DateTime(timezone=True)),
+    CheckConstraint("total_pages > 0 AND current_page BETWEEN 0 AND total_pages"),
+    CheckConstraint(
+        "completed = (finished_on IS NOT NULL) AND (completed OR NOT manually_completed)"
+    ),
+)
+
+sessions = Table(
+    "reading_sessions",
+    metadata,
+    Column("book_id", ForeignKey("books.id"), primary_key=True),
+    Column("day", Date, primary_key=True),
+    Column("current_page", Integer, nullable=False),
+    Column("minutes", Integer),
+    Column("updated_at", DateTime(timezone=True), nullable=False),
+    CheckConstraint("minutes BETWEEN 0 AND 1440 AND current_page >= 0"),
+)
+
+history = Table(
+    "reading_history",
+    metadata,
+    Column("id", Integer, primary_key=True),
+    Column("book_id", ForeignKey("books.id"), nullable=False, index=True),
+    Column("day", Date, nullable=False),
+    Column("before", JSON, nullable=False),
+    Column("after", JSON, nullable=False),
+    Column("source", String, nullable=False),
+    Column("created_at", DateTime(timezone=True), nullable=False),
+    CheckConstraint("source IN ('manual', 'entry_confirm')"),
 )

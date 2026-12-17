@@ -1,8 +1,8 @@
-from datetime import timedelta
+from datetime import date, timedelta
 
-from sqlalchemy import select
+from sqlalchemy import func, select, true
 
-from .db import entries, goals
+from .db import books, entries, goals, sessions
 
 
 def summarize(conn, day, weekly):
@@ -31,4 +31,68 @@ def summarize(conn, day, weekly):
             )
     return dict(
         start=start.isoformat(), end=end.isoformat(), totals=totals, goals=targets
+    )
+
+
+def reading_facts(conn, diary):
+    """Only allow-listed facts leave the book store. Refer to books by position."""
+
+    start, end = (date.fromisoformat(diary[key]) for key in ("start", "end"))
+    latest = (
+        select(sessions.c.day, sessions.c.minutes)
+        .where(sessions.c.book_id == books.c.id, sessions.c.day <= end)
+        .order_by(sessions.c.day.desc())
+        .limit(1)
+        .lateral()
+    )
+    query = (
+        select(
+            books.c.id,
+            books.c.current_page,
+            books.c.total_pages,
+            books.c.completed,
+            books.c.started_on,
+            books.c.finished_on,
+            latest.c.day,
+            latest.c.minutes,
+        )
+        .outerjoin(latest, true())
+        .where(books.c.deleted_at.is_(None))
+        .order_by(books.c.id)
+    )
+    items = []
+    for row in conn.execute(query):
+        items.append(
+            dict(
+                current_page=row.current_page,
+                total_pages=row.total_pages,
+                progress_percent=row.current_page * 100 // row.total_pages,
+                completed=row.completed,
+                started_on=row.started_on.isoformat(),
+                finished_on=row.finished_on.isoformat() if row.finished_on else None,
+                last_day=row.day.isoformat() if row.day else None,
+                last_minutes=row.minutes,
+            )
+        )
+    counts = conn.execute(
+        select(
+            func.count().label("n"),
+            func.count(sessions.c.minutes).label("known"),
+            func.sum(sessions.c.minutes).label("minutes"),
+        )
+        .select_from(sessions)
+        .join(books)
+        .where(books.c.deleted_at.is_(None), sessions.c.day.between(start, end))
+    ).one()
+    completed = sum(item["completed"] for item in items)
+    return dict(
+        start=diary["start"],
+        end=diary["end"],
+        count=len(items),
+        completed=completed,
+        reading=len(items) - completed,
+        items=items,
+        minutes=counts.minutes or 0,
+        unknown=counts.n - counts.known,
+        sessions=counts.n,
     )

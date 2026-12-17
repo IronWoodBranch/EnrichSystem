@@ -10,7 +10,7 @@ import time
 import urllib.request
 
 ROOT = Path(__file__).resolve().parents[1]
-BRANCH = "feature/lifeagent-v0.1"
+BRANCH = "feature/lifeagent-reading-list"
 REMOTE = "https://github.com/IronWoodBranch/EnrichSystem.git"
 
 

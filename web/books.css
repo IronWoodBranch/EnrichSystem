@@ -1,0 +1,110 @@
+.shelf footer,
+.book-actions {
+  flex-wrap: wrap;
+}
+.shelf footer + footer {
+  margin-top: 10px;
+}
+.shelf h3 {
+  font-size: 16px;
+  margin: 10px 0;
+  overflow-wrap: anywhere;
+}
+.shelf progress {
+  margin: 12px 0 2px;
+}
+.book-title {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+}
+.book-title h3 {
+  margin: 0;
+}
+.spine {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 54px;
+  color: white;
+  border-radius: 3px 7px 7px 3px;
+  box-shadow: inset 5px 0 #0002;
+  background: #367462;
+}
+.tone1 {
+  background: #b66b48;
+}
+.tone2 {
+  background: #687493;
+}
+.book-panel,
+.link-book {
+  background: #f3f6ee;
+  border-radius: 14px;
+  padding: 14px;
+  margin-top: 12px;
+}
+.link-book,
+.item > input[aria-label="描述"] {
+  grid-column: 1/-1;
+}
+.link-book {
+  margin-top: 0;
+}
+.book-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.book-panel label,
+.link-book label {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  margin-bottom: 10px;
+  font-size: 13px;
+}
+.book-panel input,
+.book-panel textarea,
+.book-panel select,
+.link-book input,
+.link-book select {
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  font-size: 16px;
+}
+.book-panel textarea {
+  min-height: 68px;
+  margin: 0;
+}
+.book-actions {
+  display: flex;
+  gap: 5px;
+  margin-top: 10px;
+}
+.book-actions button {
+  font-size: 14px;
+  padding: 8px 10px;
+}
+.operation,
+.review {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid #9fae9e66;
+}
+.operation p {
+  margin: 4px 0;
+}
+@media (max-width: 480px) {
+  .book-panel .book-fields {
+    grid-template-columns: 1fr;
+  }
+  .book-actions button {
+    padding: 7px;
+  }
+}
+.summary .review b {
+  color: #203f37;
+}

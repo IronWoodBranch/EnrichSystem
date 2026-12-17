@@ -14,8 +14,14 @@ import {
   Check,
 } from "lucide-react";
 import "./style.css";
+import { api } from "./api";
+import { Book, Books, BookLink, LinkFields } from "./Books";
 
-type Item = { category: string; description: string; minutes: number | null };
+type Item = LinkFields & {
+  category: string;
+  description: string;
+  minutes: number | null;
+};
 type Entry = {
   id: string;
   text: string;
@@ -33,31 +39,20 @@ type Stats = {
 };
 type Report = {
   facts: Stats;
+  reading_books: {
+    count: number;
+    completed: number;
+    reading: number;
+    minutes: number;
+    unknown: number;
+    sessions: number;
+  };
+  reading_advice: { observation: string; action: string } | null;
+  reading_error: string | null;
   advice: null | { focus: string; constraint: string; action: string };
   error: string;
 };
 type Config = { today: string; model: string; categories: string[] };
-
-async function api<T>(
-  path: string,
-  method = "GET",
-  body?: unknown,
-): Promise<T> {
-  const r = await fetch("/api/" + path, {
-    method,
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-  });
-  if (!r.ok) {
-    const data = await r.json().catch(() => ({}));
-    throw Error(
-      typeof data.detail === "string"
-        ? data.detail
-        : "操作失败，请检查输入内容、分钟数或数据库迁移",
-    );
-  }
-  return r.json();
-}
 
 function App({ config }: { config: Config }) {
   const [day, date] = useState(config.today),
@@ -74,6 +69,21 @@ function App({ config }: { config: Config }) {
   const [all, history] = useState(false),
     [offset, page] = useState(0),
     [revision, refresh] = useState(0);
+  const [books, setBooks] = useState<Book[]>([]);
+  useEffect(() => {
+    let active = true;
+    if (day)
+      api<Book[]>("books?day=" + day)
+        .then((data) => {
+          if (active) setBooks(data);
+        })
+        .catch((e) => {
+          if (active) warn(e.message);
+        });
+    return () => {
+      active = false;
+    };
+  }, [day, revision]);
   const query = "?day=" + day + "&weekly=" + weekly;
   useEffect(() => {
     let active = true;
@@ -136,6 +146,7 @@ function App({ config }: { config: Config }) {
   const minutes = totals.reduce((s, [, v]) => s + v.minutes, 0);
   const unknown = totals.reduce((s, [, v]) => s + v.unknown, 0);
   const advice = report?.advice;
+  const reportedTotals = Object.entries(report?.facts.totals ?? {});
   return (
     <main>
       <header>
@@ -214,11 +225,23 @@ function App({ config }: { config: Config }) {
                     e.preventDefault();
                     run("保存中", async () => {
                       const { version, items, day } = editing;
-                      await api("entries/" + editing.id, "PUT", {
-                        version,
-                        items,
-                        day,
-                      });
+                      const saved = await api<{ book_errors: string[] }>(
+                        "entries/" + editing.id,
+                        "PUT",
+                        {
+                          version,
+                          items,
+                          day,
+                        },
+                      );
+                      if (saved.book_errors.length) {
+                        warn(
+                          "日记已确认。" +
+                            saved.book_errors.join("；") +
+                            "。请到书单手动更新。",
+                        );
+                        window.scrollTo(0, 0);
+                      }
                       date(day);
                       edit(null);
                       reload();
@@ -246,7 +269,12 @@ function App({ config }: { config: Config }) {
                         aria-label="类别"
                         value={v.category}
                         onChange={(e) =>
-                          change(i, { category: e.target.value })
+                          change(i, {
+                            category: e.target.value,
+                            book_id: undefined,
+                            book_page: undefined,
+                            book_minutes: undefined,
+                          })
                         }
                       >
                         {options}
@@ -291,6 +319,13 @@ function App({ config }: { config: Config }) {
                           change(i, { description: e.target.value })
                         }
                       />
+                      {v.category === "阅读" && (
+                        <BookLink
+                          books={books}
+                          item={v}
+                          change={(patch) => change(i, patch)}
+                        />
+                      )}
                     </div>
                   ))}
                   <button
@@ -319,6 +354,15 @@ function App({ config }: { config: Config }) {
                 </form>
               )}
             </article>
+            <Books
+              key={day + "-" + revision}
+              books={books}
+              day={day}
+              reload={(d) => {
+                if (d) date(d);
+                reload();
+              }}
+            />
             <article>
               <footer>
                 <h2>生活记录</h2>
@@ -429,7 +473,7 @@ function App({ config }: { config: Config }) {
               <small>仅统计已确认活动 · {unknown} 项时长未知</small>
               <button
                 className="wide"
-                disabled={!totals.length}
+                disabled={!day || (!totals.length && !books.length)}
                 onClick={() =>
                   run("生成反馈中", async () =>
                     reply(await api<Report>("feedback" + query, "POST")),
@@ -441,13 +485,44 @@ function App({ config }: { config: Config }) {
               </button>
               {report && (
                 <div>
+                  <div className="review">
+                    <b>日记事实</b>
+                    <p>
+                      {reportedTotals.length
+                        ? reportedTotals
+                            .map(
+                              ([c, v]) =>
+                                c +
+                                " " +
+                                v.count +
+                                " 项，已知 " +
+                                v.minutes +
+                                " 分钟，未知 " + v.unknown + " 项",
+                            )
+                            .join(" · ")
+                        : "该时段没有已确认日记"}
+                    </p>
+                    <b>书单事实</b>
+                    <p>
+                      在读 {report.reading_books.reading} 本 · 已完成{" "}
+                      {report.reading_books.completed} 本
+                    </p>
+                    <p>
+                      所选时段已知 {report.reading_books.minutes} 分钟 ·{" "}
+                      {report.reading_books.unknown} 项未知
+                    </p>
+                    {report.reading_advice && (
+                      <p>
+                        阅读评价 · {report.reading_advice.observation}，可
+                        {report.reading_advice.action}。
+                      </p>
+                    )}
+                    {report.reading_error && (
+                      <p>阅读评价暂不可用（{report.reading_error}）</p>
+                    )}
+                  </div>
                   {advice ? (
                     <>
-                      <p>
-                        事实 · {advice.focus} 已记录{" "}
-                        {report.facts.totals[advice.focus].count} 项，已知{" "}
-                        {report.facts.totals[advice.focus].minutes} 分钟。
-                      </p>
                       <p>
                         推测 ·{" "}
                         {advice.constraint === "信息不足"

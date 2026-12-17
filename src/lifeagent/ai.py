@@ -4,7 +4,7 @@ from time import perf_counter
 import httpx
 from pydantic import ValidationError
 
-from .schemas import Advice, Extraction
+from .schemas import Advice, Extraction, ReadingAdvice
 
 
 def messages(system, payload):
@@ -45,3 +45,27 @@ def generate(client, schema, conversation, context=None):
         trace["error"] = "invalid_response"
     trace["elapsed_ms"] = round((perf_counter() - start) * 1000)
     return result, trace
+
+
+def reading_review(client, reading):
+    prompt = (
+        "根据书单选择最值得关注的阅读情况和下一步。无在读书时不建议续读，无已读书时不建议回顾。"
+        "只有 unknown 大于零时才建议补记时长。未记录不代表未阅读。"
+    )
+    return generate(
+        client, ReadingAdvice, messages(prompt, {"reading_books": reading}), reading
+    )
+
+
+def schedule(client, diary, reading):
+    prompt = (
+        "根据 diary_stats 的生活统计和 reading_books 的书单进度选择安排。两种分钟可能重叠，不能相加。"
+        "focus 仅选日记已有类别或阅读。考虑工作、身体和休息，不做因果推断。"
+    )
+    allowed = {"totals": {**diary["totals"], "阅读": {}}}
+    return generate(
+        client,
+        Advice,
+        messages(prompt, {"diary_stats": diary, "reading_books": reading}),
+        allowed,
+    )
