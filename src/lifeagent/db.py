@@ -68,7 +68,7 @@ books = Table(
     metadata,
     Column("id", String, primary_key=True),
     Column("title", Text, nullable=False),
-    Column("total_pages", Integer, nullable=False),
+    Column("total_pages", Integer),
     Column("current_page", Integer, nullable=False),
     Column("completed", Boolean, nullable=False),
     Column("manually_completed", Boolean, nullable=False),
@@ -77,6 +77,7 @@ books = Table(
     Column("finished_on", Date),
     Column("deleted_at", DateTime(timezone=True)),
     CheckConstraint("total_pages > 0 AND current_page BETWEEN 0 AND total_pages"),
+    CheckConstraint("current_page >= 0", name="books_page_nonnegative"),
     CheckConstraint(
         "completed = (finished_on IS NOT NULL) AND (completed OR NOT manually_completed)"
     ),

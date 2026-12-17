@@ -41,6 +41,12 @@ def start(native_db):
         sys.executable, "-m", "uvicorn", "lifeagent.main:app",
         "--host", "127.0.0.1", "--port", "8008", "--no-access-log",
     ])
+    if os.name == "nt" and os.environ.get("LIFEAGENT_KEEP_AWAKE") == "1":
+        import ctypes
+
+        # Windows releases this thread's system-only request when the launcher exits.
+        if not ctypes.windll.kernel32.SetThreadExecutionState(0x80000001):
+            print("无法阻止自动睡眠，休眠时手机将无法访问。")
     try:
         for _ in range(60):
             if server.poll() is not None:

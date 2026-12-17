@@ -1,5 +1,18 @@
-import React, { useEffect, useState } from "react";
-import { BookOpen, Plus, Archive, RotateCcw, ChevronDown } from "lucide-react";
+import React, { useEffect, useState, useRef } from "react";
+import {
+  BookOpen,
+  Plus,
+  Archive,
+  RotateCcw,
+  X,
+  Search,
+  Pencil,
+  ChevronLeft,
+  ChevronRight,
+  CircleCheck,
+  Trash2,
+  ArrowUpDown,
+} from "lucide-react";
 import { api } from "./api";
 import "./books.css";
 
@@ -20,10 +33,13 @@ type Operation = {
 export type Book = Snapshot & {
   id: string;
   title: string;
-  total_pages: number;
+  total_pages: number | null;
+  last_read: string | null;
+  total_minutes: number | null;
+  reading_days: number | null;
   notes: string;
   started_on: string;
-  progress_percent: number;
+  progress_percent: number | null;
   session_day: string | null;
 };
 export type LinkFields = {
@@ -55,7 +71,7 @@ export function BookLink({
             const b = books.find((x) => x.id === e.target.value);
             change({
               book_id: b?.id,
-              book_page: b?.current_page,
+              book_page: undefined,
               book_minutes: b ? item.minutes : undefined,
             });
           }}
@@ -63,7 +79,7 @@ export function BookLink({
           <option value="">仅保存日记</option>
           {books.map((b) => (
             <option key={b.id} value={b.id}>
-              {b.title} · {b.current_page}/{b.total_pages} 页
+              {b.title} · {pageText(b)}
             </option>
           ))}
         </select>
@@ -76,9 +92,13 @@ export function BookLink({
               读到第几页
               <input
                 type="number"
-                required
+                placeholder={
+                  selected.current_page
+                    ? "保持第 " + selected.current_page + " 页"
+                    : "可不填"
+                }
                 min="0"
-                max={selected.total_pages}
+                max={selected.total_pages ?? 2147483647}
                 value={item.book_page ?? ""}
                 onChange={(e) =>
                   change({
@@ -125,7 +145,12 @@ function Details({ book }: { book: Book }) {
       .catch((e) => warn(e.message));
   }, [book.id]);
   const describe = (v: Snapshot) =>
-    [v.current_page + " 页", duration(v.minutes), state(v), v.finished_on]
+    [
+      v.current_page ? v.current_page + " 页" : "未记页码",
+      duration(v.minutes),
+      state(v),
+      v.finished_on,
+    ]
       .filter(Boolean)
       .join(" · ");
   return (
@@ -144,7 +169,8 @@ function Details({ book }: { book: Book }) {
             <footer key={s.day}>
               <span>{s.day}</span>
               <span>
-                第 {s.current_page} 页 · {duration(s.minutes)}
+                {s.current_page ? "第 " + s.current_page + " 页" : "未记页码"} ·{" "}
+                {duration(s.minutes)}
               </span>
             </footer>
           ))}
@@ -167,12 +193,7 @@ function Details({ book }: { book: Book }) {
   );
 }
 
-type Save = (
-  path: string,
-  method: string,
-  body?: unknown,
-  selectedDay?: string,
-) => void;
+type Save = (path: string, method: string, body?: unknown) => void;
 function EditBook({ book, save }: { book?: Book; save: Save }) {
   const [status, setStatus] = useState("");
   const done = status === "" ? book?.completed : status === "done";
@@ -185,7 +206,7 @@ function EditBook({ book, save }: { book?: Book; save: Save }) {
         const f = new FormData(e.currentTarget);
         const body = {
           title: f.get("title"),
-          total_pages: Number(f.get("total")),
+          total_pages: f.get("total") ? Number(f.get("total")) : null,
           notes: f.get("notes"),
           started_on: f.get("start") || undefined,
           completed: status ? done : undefined,
@@ -199,60 +220,64 @@ function EditBook({ book, save }: { book?: Book; save: Save }) {
         书名
         <input
           name="title"
+          autoFocus
           required
           maxLength={300}
           defaultValue={book?.title}
           placeholder="输入书名"
         />
       </label>
-      <div className="book-fields">
+      <details open={!!book}>
+        <summary>{book ? "书籍信息" : "补充页数、日期和备注（选填）"}</summary>
+        <div className="book-fields">
+          <label>
+            总页数（选填）
+            <input
+              name="total"
+              type="number"
+              placeholder="可稍后补充"
+              min={Math.max(1, book?.current_page ?? 0)}
+              max={2147483647}
+              defaultValue={book?.total_pages ?? ""}
+            />
+          </label>
+          <label>
+            开始日期
+            <input
+              type="date"
+              name="start"
+              required={!!book}
+              defaultValue={book?.started_on}
+            />
+          </label>
+        </div>
+        {!book && <small>开始日期默认今天。</small>}
         <label>
-          总页数
-          <input
-            name="total"
-            type="number"
-            required
-            min={Math.max(1, book?.current_page ?? 0)}
-            max={2147483647}
-            defaultValue={book?.total_pages}
-          />
+          完成状态
+          <select value={status} onChange={(e) => setStatus(e.target.value)}>
+            <option value="">
+              {book ? state(book) + "（保持）" : "在读 · 读到末页自动完成"}
+            </option>
+            <option value="done">手动标记完成</option>
+            <option value="reading">设为在读</option>
+          </select>
         </label>
+        {done && (
+          <label>
+            结束日期
+            <input
+              type="date"
+              required={!!book?.completed}
+              value={finish}
+              onChange={(e) => setFinish(e.target.value)}
+            />
+          </label>
+        )}
         <label>
-          开始日期
-          <input
-            type="date"
-            name="start"
-            required={!!book}
-            defaultValue={book?.started_on}
-          />
+          备注
+          <textarea name="notes" maxLength={5000} defaultValue={book?.notes} />
         </label>
-      </div>
-      {!book && <small>开始日期留空时按配置时区取今天。</small>}
-      <label>
-        完成状态
-        <select value={status} onChange={(e) => setStatus(e.target.value)}>
-          <option value="">
-            {book ? state(book) + "（保持）" : "按页数自动判断"}
-          </option>
-          <option value="done">手动标记完成</option>
-          <option value="reading">改回未完成</option>
-        </select>
-      </label>
-      {done && (
-        <label>
-          结束日期
-          <input
-            type="date"
-            required={!!book?.completed}
-            value={finish}
-            onChange={(e) => setFinish(e.target.value)}
-          />
-        </label>
-      )}
-      <label>
-        备注
-        <textarea name="notes" maxLength={5000} defaultValue={book?.notes} />
-      </label>
+      </details>
       <button>{book ? "保存书籍" : "加入书单"}</button>
     </form>
   );
@@ -268,22 +293,26 @@ function Progress({
   save: Save;
 }) {
   const [date, setDay] = useState(day);
+  const [sessions, setSessions] = useState<Session[]>();
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    api<Session[]>("books/" + book.id + "/sessions")
+      .then(setSessions)
+      .catch(() => setFailed(true));
+  }, [book.id]);
+  const previous = sessions?.find((s) => s.day === date);
+  const pending = date !== day && !sessions;
   return (
     <form
       className="book-panel"
       onSubmit={(e) => {
         e.preventDefault();
         const f = new FormData(e.currentTarget);
-        save(
-          "books/" + book.id + "/progress",
-          "PUT",
-          {
-            day: date,
-            current_page: Number(f.get("page")),
-            minutes: f.get("minutes") === "" ? null : Number(f.get("minutes")),
-          },
-          date,
-        );
+        save("books/" + book.id + "/progress", "PUT", {
+          day: date,
+          current_page: f.get("page") ? Number(f.get("page")) : null,
+          minutes: f.get("minutes") === "" ? null : Number(f.get("minutes")),
+        });
       }}
     >
       <label>
@@ -302,31 +331,56 @@ function Progress({
             type="number"
             name="page"
             min="0"
-            max={book.total_pages}
-            required
-            defaultValue={book.current_page}
+            max={book.total_pages ?? 2147483647}
+            placeholder={
+              book.current_page
+                ? "保持第 " + book.current_page + " 页"
+                : "可不填"
+            }
           />
         </label>
         <label>
           当日分钟
           <input
-            key={date}
+            key={date + String(pending)}
+            disabled={pending}
             type="number"
             name="minutes"
             min="0"
             max="1440"
-            defaultValue={date === day ? (book.minutes ?? "") : ""}
+            defaultValue={
+              date === day ? (book.minutes ?? "") : (previous?.minutes ?? "")
+            }
             placeholder="未知"
           />
         </label>
       </div>
       <p>
-        <small>补记也会更新当前页，覆盖该日快照。分钟留空表示未知。</small>
+        <small>
+          页码留空保持原进度。分钟填当天累计值，覆盖当日记录，留空表示未知。
+        </small>
       </p>
-      <button>保存进度</button>
+      {pending && (
+        <small>
+          {failed ? "无法获取历史记录，请重新打开。" : "正在读取历史记录…"}
+        </small>
+      )}
+      <button disabled={pending}>保存进度</button>
     </form>
   );
 }
+
+function pageText(b: Book) {
+  if (b.total_pages) return b.current_page + " / " + b.total_pages + " 页";
+  return b.current_page
+    ? "第 " + b.current_page + " 页"
+    : b.completed
+      ? "已读完"
+      : "未记页码";
+}
+type Panel =
+  { mode: "new" } | { mode: "detail" | "edit" | "progress"; book: Book };
+const limit = 10;
 
 export function Books({
   books,
@@ -335,154 +389,362 @@ export function Books({
 }: {
   books: Book[];
   day: string;
-  reload: (date?: string) => void;
+  reload: () => void;
 }) {
-  const [deleted, setDeleted] = useState(false);
+  const [filter, setFilter] = useState("全部");
+  const [query, search] = useState("");
+  const [order, sort] = useState("最近阅读");
+  const [page, go] = useState(1);
   const [archive, setArchive] = useState<Book[]>([]);
-  const [panel, open] = useState("");
+  const [panel, open] = useState<Panel>();
   const [error, warn] = useState("");
   const [busy, wait] = useState(false);
+  const [notice, tell] = useState("");
+  const dialog = useRef<HTMLDialogElement>(null);
+  const deleted = filter === "已删除";
+  const selected = panel && "book" in panel ? panel.book : undefined;
+  const completed = books.filter((b) => b.completed).length;
+  const days = (b: Book) => b.last_read || "";
+  const keyword = query.trim().toLowerCase();
+  const rows = (deleted ? archive : books)
+    .filter(
+      (b) =>
+        (filter === "在读"
+          ? !b.completed
+          : filter === "已读完"
+            ? b.completed
+            : true) &&
+        (b.title + " " + b.notes).toLowerCase().includes(keyword),
+    )
+    .sort((a, b) => {
+      if (order === "书名") return a.title.localeCompare(b.title, "zh-CN");
+      if (order === "累计时长")
+        return (b.total_minutes ?? -1) - (a.total_minutes ?? -1);
+      if (order === "开始日期") return b.started_on.localeCompare(a.started_on);
+      return (
+        days(b).localeCompare(days(a)) ||
+        b.started_on.localeCompare(a.started_on)
+      );
+    });
+  const pages = Math.max(1, Math.ceil(rows.length / limit));
+  const current = Math.min(page, pages);
+  const visible = rows.slice((current - 1) * limit, current * limit);
   useEffect(() => {
+    if (!deleted) return;
     let active = true;
-    if (deleted)
-      api<Book[]>("books/deleted?day=" + day)
-        .then((rows) => {
-          if (active) setArchive(rows);
-        })
-        .catch((e) => warn(e.message));
+    api<Book[]>("books/deleted")
+      .then((items) => {
+        if (active) setArchive(items);
+      })
+      .catch((e) => {
+        if (active) warn(e.message);
+      });
     return () => {
       active = false;
     };
-  }, [deleted, day]);
-  const save: Save = async (path, method, body, date) => {
+  }, [deleted, books]);
+  useEffect(() => {
+    if (panel) dialog.current?.showModal();
+    else dialog.current?.close();
+  }, [panel]);
+  useEffect(() => {
+    if (!notice) return;
+    const timer = window.setTimeout(() => tell(""), 3000);
+    return () => window.clearTimeout(timer);
+  }, [notice]);
+  function show(next?: Panel) {
+    open(next);
+    warn("");
+  }
+  const save: Save = async (path, method, body) => {
     wait(true);
     warn("");
     try {
       await api(path, method, body);
-      open("");
-      setDeleted(false);
-      reload(date);
+      if (panel?.mode === "new" || path.endsWith("/restore")) {
+        search("");
+        setFilter("全部");
+        go(1);
+      }
+      tell(
+        method === "DELETE"
+          ? "已移至「已删除」，可随时恢复"
+          : path.endsWith("/restore")
+            ? "已恢复到书单"
+            : panel?.mode === "new"
+              ? "已加入书单"
+              : "已保存",
+      );
+      show();
+      reload();
     } catch (e) {
       warn((e as Error).message);
     } finally {
       wait(false);
     }
   };
-  const toggle = (key: string) => {
-    open(key === panel ? "" : key);
-    warn("");
-  };
-  const rows = deleted ? archive : books;
   return (
-    <article className="shelf">
-      <fieldset disabled={busy}>
-        <footer>
-          <h2>
-            <BookOpen />
-            阅读书单
-          </h2>
-          <button
-            className="ghost"
-            onClick={() => {
-              open("");
-              warn("");
-              setDeleted(!deleted);
-              setArchive([]);
-            }}
-          >
-            <Archive />
-            {deleted ? "返回书单" : "已删除"}
-          </button>
-        </footer>
-        <footer>
+    <section className="shelf">
+      <div className="library-heading">
+        <div>
+          <h1>阅读书单</h1>
           <small>
-            {day} · {rows.length} 本
+            共 {books.length} 本　·　在读 {books.length - completed} 本　·　读完{" "}
+            {completed} 本
           </small>
-          {!deleted && (
-            <button onClick={() => toggle("new")}>
-              <Plus />
-              {panel === "new" ? "取消添加" : "添加书"}
-            </button>
-          )}
-        </footer>
-        {error && <aside role="alert">{error}</aside>}
-        {panel === "new" && <EditBook save={save} />}
-        {!rows.length && !panel && (
-          <p>
-            <small>
-              {deleted
-                ? "没有已删除的书"
-                : "还没有书，添加一本开始记录阅读进度。"}
-            </small>
-          </p>
-        )}
-        {rows.map((b, i) => (
-          <section className="row" key={b.id}>
-            <div className="book-title">
-              <span className={"spine tone" + (i % 3)}>
-                <BookOpen />
-              </span>
-              <div>
-                <h3>{b.title}</h3>
-                <small>
-                  {state(b)} · {b.current_page} / {b.total_pages} 页
-                </small>
-              </div>
-              <strong>{b.progress_percent}%</strong>
-            </div>
-            <progress
-              aria-label={b.title}
-              max="100"
-              value={b.progress_percent}
+        </div>
+        <button onClick={() => show({ mode: "new" })}>
+          <Plus />
+          添加书
+        </button>
+      </div>
+      <article className="catalog">
+        <div className="tools">
+          <div className="filters">
+            {["全部", "在读", "已读完", "已删除"].map((f) => (
+              <button
+                key={f}
+                aria-pressed={filter === f}
+                onClick={() => {
+                  setFilter(f);
+                  go(1);
+                  warn("");
+                }}
+              >
+                {f === "已删除" && <Archive />}
+                {f}
+              </button>
+            ))}
+          </div>
+          <label className="find">
+            <Search />
+            <input
+              aria-label="搜索书名或备注"
+              placeholder="搜索书名或备注"
+              type="search"
+              value={query}
+              onChange={(e) => {
+                search(e.target.value);
+                go(1);
+              }}
             />
-            <small>
-              所选日 · {b.session_day ? duration(b.minutes) : "未记录"}
-            </small>
-            <div className="book-actions">
-              {deleted ? (
+          </label>
+          <label className="sort">
+            <ArrowUpDown />
+            <select
+              aria-label="书单排序"
+              value={order}
+              onChange={(e) => {
+                sort(e.target.value);
+                go(1);
+              }}
+            >
+              {["最近阅读", "开始日期", "累计时长", "书名"].map((s) => (
+                <option key={s}>{s}</option>
+              ))}
+            </select>
+          </label>
+        </div>
+        {error && !panel && <aside role="alert">{error}</aside>}
+        {notice && (
+          <div className="saved" role="status">
+            <CircleCheck />
+            {notice}
+          </div>
+        )}
+        {visible.length > 0 ? (
+          <>
+            <div className="book-line columns" aria-hidden="true">
+              <span>书名 / 状态</span>
+              <span>阅读进度</span>
+              <span>累计已知时长</span>
+              <span>最近阅读</span>
+              <span>操作</span>
+            </div>
+            {visible.map((b) => (
+              <section className="book-line" key={b.id}>
                 <button
-                  onClick={() => save("books/" + b.id + "/restore", "POST")}
+                  className="title-cell"
+                  onClick={() => show({ mode: "detail", book: b })}
+                  title={b.title}
                 >
-                  <RotateCcw />
-                  恢复
+                  <span className={"spine tone" + (b.id.charCodeAt(0) % 3)}>
+                    <BookOpen />
+                  </span>
+                  <span>
+                    <span className="name">{b.title}</span>
+                    <small className={b.completed ? "finished" : ""}>
+                      {b.completed ? "已读完" : "在读"}
+                    </small>
+                  </span>
                 </button>
-              ) : (
-                <>
-                  <button onClick={() => toggle("progress" + b.id)}>
-                    {panel === "progress" + b.id ? "取消" : "记进度"}
-                  </button>
+                <div className="meter">
+                  <div>
+                    {pageText(b)}{" "}
+                    {b.progress_percent !== null && (
+                      <em>{b.progress_percent}%</em>
+                    )}
+                  </div>
+                  {b.progress_percent !== null && (
+                    <progress
+                      max="100"
+                      aria-label={b.title}
+                      value={b.progress_percent}
+                    />
+                  )}
+                </div>
+                <div className="elapsed">
+                  {b.total_minutes !== null
+                    ? duration(b.total_minutes)
+                    : b.reading_days
+                      ? "时长未知"
+                      : "—"}
+                  {b.reading_days && <small>{b.reading_days} 天</small>}
+                </div>
+                <div className="recent">
+                  {b.last_read === day ? "今天" : b.last_read || "尚未记录"}
+                </div>
+                <div className="row-tools">
+                  {deleted ? (
+                    <button
+                      disabled={busy}
+                      onClick={() => save("books/" + b.id + "/restore", "POST")}
+                    >
+                      <RotateCcw />
+                      恢复
+                    </button>
+                  ) : (
+                    <>
+                      <button
+                        onClick={() => show({ mode: "progress", book: b })}
+                      >
+                        记进度
+                      </button>
+                      <button
+                        className="ghost"
+                        aria-label={"编辑 " + b.title}
+                        title="编辑书籍"
+                        onClick={() => show({ mode: "edit", book: b })}
+                      >
+                        <Pencil />
+                      </button>
+                    </>
+                  )}
                   <button
                     className="ghost"
-                    onClick={() => toggle("edit" + b.id)}
+                    aria-label={"详情 " + b.title}
+                    title="详情与历史"
+                    onClick={() => show({ mode: "detail", book: b })}
                   >
-                    {panel === "edit" + b.id ? "取消编辑" : "编辑书籍"}
+                    <ChevronRight />
                   </button>
-                </>
-              )}
-              <button className="ghost" onClick={() => toggle("detail" + b.id)}>
-                详情
-                <ChevronDown />
+                </div>
+              </section>
+            ))}
+          </>
+        ) : (
+          <div className="empty">
+            <BookOpen />
+            <h3>
+              {keyword
+                ? "没有匹配的书"
+                : filter === "全部"
+                  ? "从一本书开始"
+                  : "这里还没有书"}
+            </h3>
+            {keyword ? (
+              <button
+                className="ghost"
+                onClick={() => {
+                  search("");
+                  go(1);
+                }}
+              >
+                清空搜索
               </button>
-              {!deleted && (
-                <button
-                  className="ghost"
-                  onClick={() =>
-                    confirm("从书单移除？每日记录与历史会保留。") &&
-                    save("books/" + b.id, "DELETE")
-                  }
-                >
-                  移除
-                </button>
-              )}
-            </div>
-            {panel === "progress" + b.id && (
-              <Progress book={b} day={day} save={save} />
+            ) : (
+              filter === "全部" && <small>点击「添加书」，只填书名即可。</small>
             )}
-            {panel === "edit" + b.id && <EditBook book={b} save={save} />}
-            {panel === "detail" + b.id && <Details book={b} />}
-          </section>
-        ))}
-      </fieldset>
-    </article>
+          </div>
+        )}
+        <footer className="paging">
+          <small>共 {rows.length} 本</small>
+          {pages > 1 && (
+            <div>
+              <button
+                className="ghost"
+                aria-label="上一页"
+                disabled={current <= 1}
+                onClick={() => go(current - 1)}
+              >
+                <ChevronLeft />
+              </button>
+              {current} / {pages}
+              <button
+                className="ghost"
+                aria-label="下一页"
+                disabled={current >= pages}
+                onClick={() => go(current + 1)}
+              >
+                <ChevronRight />
+              </button>
+            </div>
+          )}
+        </footer>
+      </article>
+      <dialog
+        ref={dialog}
+        aria-labelledby="dialog-title"
+        onCancel={(e) => {
+          e.preventDefault();
+          if (!busy) show();
+        }}
+      >
+        {panel && (
+          <fieldset disabled={busy}>
+            <footer>
+              <h2 id="dialog-title">
+                {
+                  {
+                    new: "添加书",
+                    edit: "编辑书籍",
+                    progress: "记录进度",
+                    detail: "阅读详情",
+                  }[panel.mode]
+                }
+              </h2>
+              <button
+                className="ghost"
+                aria-label="关闭"
+                onClick={() => show()}
+              >
+                <X />
+              </button>
+            </footer>
+            {selected && <h3>{selected.title}</h3>}
+            {error && <aside role="alert">{error}</aside>}
+            {(panel.mode === "new" || panel.mode === "edit") && (
+              <EditBook book={selected} save={save} />
+            )}
+            {panel.mode === "progress" && (
+              <Progress book={panel.book} day={day} save={save} />
+            )}
+            {panel.mode === "detail" && <Details book={panel.book} />}
+            {panel.mode === "edit" && (
+              <button
+                className="ghost remove"
+                onClick={() => {
+                  if (confirm("移除这本书？阅读记录会保留，之后可恢复。"))
+                    save("books/" + panel.book.id, "DELETE");
+                }}
+              >
+                <Trash2 />
+                移除书籍
+              </button>
+            )}
+          </fieldset>
+        )}
+      </dialog>
+    </section>
   );
 }

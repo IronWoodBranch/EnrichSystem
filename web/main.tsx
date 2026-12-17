@@ -2,6 +2,15 @@ import React, { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
   Sprout,
+  LibraryBig,
+  BookOpen,
+  Dumbbell,
+  CodeXml,
+  Braces,
+  Moon,
+  Languages,
+  BriefcaseBusiness,
+  Guitar,
   Plus,
   Sparkles,
   ArrowUpRight,
@@ -54,7 +63,28 @@ type Report = {
 };
 type Config = { today: string; model: string; categories: string[] };
 
+const prompts = [
+  [BookOpen, "阅读", "读了哪本书？读到哪里，用了多久？"],
+  [Dumbbell, "健身", "做了什么运动？可以写组数、距离和时间。"],
+  [CodeXml, "编程", "写了什么功能，解决了什么问题，花了多久？"],
+  [Braces, "LeetCode", "做了哪道题？可以记录题号、思路、用时。"],
+  [Moon, "睡眠", "睡了多久，醒来感觉怎么样？"],
+  [Languages, "语言学习", "听、说、读、写，今天练习了哪一项？"],
+  [BriefcaseBusiness, "工作", "推进了什么任务，投入了多长时间？"],
+  [Guitar, "吉他", "练了哪首曲子，哪一段还需要练习？"],
+] as const;
+
 function App({ config }: { config: Config }) {
+  const [library, setLibrary] = useState(location.hash === "#books");
+  const [hint, setHint] = useState("");
+  useEffect(() => {
+    const navigate = () => {
+      setLibrary(location.hash === "#books");
+      window.scrollTo(0, 0);
+    };
+    window.addEventListener("hashchange", navigate);
+    return () => window.removeEventListener("hashchange", navigate);
+  }, []);
   const [day, date] = useState(config.today),
     [weekly, week] = useState(false);
   const [text, write] = useState(""),
@@ -72,18 +102,17 @@ function App({ config }: { config: Config }) {
   const [books, setBooks] = useState<Book[]>([]);
   useEffect(() => {
     let active = true;
-    if (day)
-      api<Book[]>("books?day=" + day)
-        .then((data) => {
-          if (active) setBooks(data);
-        })
-        .catch((e) => {
-          if (active) warn(e.message);
-        });
+    api<Book[]>("books")
+      .then((data) => {
+        if (active) setBooks(data);
+      })
+      .catch((e) => {
+        if (active) warn(e.message);
+      });
     return () => {
       active = false;
     };
-  }, [day, revision]);
+  }, [revision]);
   const query = "?day=" + day + "&weekly=" + weekly;
   useEffect(() => {
     let active = true;
@@ -154,13 +183,29 @@ function App({ config }: { config: Config }) {
           <Sprout />
           LifeAgent
         </strong>
+        <nav aria-label="主导航">
+          <a aria-current={!library ? "page" : undefined} href="#journal">
+            <NotebookPen />
+            生活手记
+          </a>
+          <a aria-current={library ? "page" : undefined} href="#books">
+            <LibraryBig />
+            阅读书单
+          </a>
+        </nav>
         <small>
           {config.model === "mock"
             ? "演示模式 · 固定虚构数据"
             : "本地模式 · " + config.model}
         </small>
       </header>
-      <fieldset disabled={!!busy}>
+      {library && (
+        <>
+          {error && <aside role="alert">{error}</aside>}
+          <Books books={books} day={config.today} reload={reload} />
+        </>
+      )}
+      <fieldset hidden={library} disabled={!!busy}>
         <section className="hero">
           <div>
             <small>生活手记　/　{weekly ? "本周视图" : "单日视图"}</small>
@@ -204,10 +249,33 @@ function App({ config }: { config: Config }) {
                     });
                   }}
                 >
+                  <div className="prompts">
+                    <small>今天想记些什么？点选查看提示</small>
+                    <div>
+                      {prompts.map(([Icon, label, question]) => (
+                        <button
+                          key={label}
+                          type="button"
+                          aria-pressed={hint === question}
+                          onClick={() =>
+                            setHint(hint === question ? "" : question)
+                          }
+                        >
+                          <Icon />
+                          {label}
+                        </button>
+                      ))}
+                    </div>
+                    <small aria-live="polite">
+                      {hint ||
+                        "可统计次数和时长，页码、组数、题号可写在描述中。"}
+                    </small>
+                  </div>
                   <textarea
+                    aria-label="日记内容"
                     required
                     maxLength={5000}
-                    placeholder="例如，午休读了 20 分钟书，晚上练了半小时吉他…"
+                    placeholder="午休读了 20 分钟书，晚上健身半小时，做了两道 LeetCode…"
                     value={text}
                     onChange={(e) => write(e.target.value)}
                   />
@@ -354,15 +422,6 @@ function App({ config }: { config: Config }) {
                 </form>
               )}
             </article>
-            <Books
-              key={day + "-" + revision}
-              books={books}
-              day={day}
-              reload={(d) => {
-                if (d) date(d);
-                reload();
-              }}
-            />
             <article>
               <footer>
                 <h2>生活记录</h2>
@@ -497,7 +556,9 @@ function App({ config }: { config: Config }) {
                                 v.count +
                                 " 项，已知 " +
                                 v.minutes +
-                                " 分钟，未知 " + v.unknown + " 项",
+                                " 分钟，未知 " +
+                                v.unknown +
+                                " 项",
                             )
                             .join(" · ")
                         : "该时段没有已确认日记"}

@@ -11,6 +11,8 @@ class Strict(BaseModel):
 Category = Literal[
     "睡眠",
     "技术学习",
+    "编程",
+    "LeetCode",
     "语言学习",
     "阅读",
     "运动",
@@ -45,7 +47,7 @@ Total = Annotated[int, Field(strict=True, gt=0, le=2147483647)]
 
 class BookCreate(Strict):
     title: Title
-    total_pages: Total
+    total_pages: Total | None = None
     current_page: Page = 0
     notes: str = Field(default="", max_length=5000)
     started_on: date | None = None
@@ -65,7 +67,7 @@ class BookEdit(Strict):
     def reject_null(self):
         if any(
             getattr(self, name) is None
-            for name in self.model_fields_set - {"finished_on"}
+            for name in self.model_fields_set - {"finished_on", "total_pages"}
         ):
             raise ValueError("字段不可为空")
         return self
@@ -73,7 +75,7 @@ class BookEdit(Strict):
 
 class Progress(Strict):
     day: date
-    current_page: Page
+    current_page: Page | None = None
     minutes: Minutes | None = None
 
 
@@ -85,8 +87,8 @@ class ConfirmedActivity(Activity):
     @model_validator(mode="after")
     def check_link(self):
         if self.book_id:
-            if self.category != "阅读" or self.book_page is None:
-                raise ValueError("只有阅读活动可关联书籍，必须填写页数")
+            if self.category != "阅读":
+                raise ValueError("只有阅读活动可关联书籍")
         elif self.book_page is not None or self.book_minutes is not None:
             raise ValueError("请先选择书籍")
         return self

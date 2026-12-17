@@ -83,3 +83,8 @@
 1. 对照上表第 9 步，跟踪 web/main.tsx 的阅读选项 → schemas.ConfirmedActivity → main.confirm → books.update_progress。用两个标签页制造 409，观察为什么旧版本不会写入书单。比较未选书、显式空分钟和省略分钟。
 2. 从 web/Books.tsx 的手动进度表单跟到 books.book_router 内的 progress → update_progress → find、completion、save_change。对照 db.py 和迁移，观察 [PostgreSQL 行锁](https://www.postgresql.org/docs/17/explicit-locking.html#LOCKING-ROWS) 和 [ON CONFLICT](https://www.postgresql.org/docs/17/sql-insert.html) 如何保护快照和历史。练习将完成规则写成状态表，用页数前进、回退和手动覆盖验证。
 3. 从 main.feedback 跟到 stats.reading_facts → ai.reading_review → schemas.ReadingAdvice.check_evidence，再看 ai.schedule → Advice.check_focus。阅读 [Pydantic 校验上下文](https://docs.pydantic.dev/latest/concepts/validators/#validation-context)。练习构造与事实冲突的模型输出，确认页面仍显示统计和另一项有效建议。运行 `uv run pytest tests/test_books.py`，再跑全套回归。
+
+
+## 长期阅读书单与手记提示
+
+只填书名新增一本虚构书，记录 20 分钟，补填总页数再清空。对照 books.py 中 present、update_progress 和 stats.py 中 reading_facts，验证未知百分比保持 null。

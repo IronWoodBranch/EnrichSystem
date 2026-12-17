@@ -20,10 +20,11 @@ from .stats import reading_facts, summarize
 
 def create_app(engine=None, client=None):
     app = FastAPI(title="LifeAgent", version="0.1.0")
-    app.add_middleware(
-        TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1", "testserver"]
-    )
     settings = get_settings()
+    hosts = ["localhost", "127.0.0.1", "testserver"]
+    if settings.tailscale_ip:
+        hosts.append(str(settings.tailscale_ip))
+    app.add_middleware(TrustedHostMiddleware, allowed_hosts=hosts)
     db = engine or create_database_engine(settings)
     model = client or (MockClient() if settings.mock else Ollama(settings))
     app.include_router(book_router(db))

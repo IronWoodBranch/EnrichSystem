@@ -5,7 +5,7 @@ from uuid import uuid4
 from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, HTTPException
-from sqlalchemy import and_, insert, select, update
+from sqlalchemy import and_, func, insert, select, update
 from sqlalchemy.dialects.postgresql import insert as upsert
 
 from .config import get_settings
@@ -18,7 +18,8 @@ def today():
 
 
 def present(row):
-    return dict(row, progress_percent=row["current_page"] * 100 // row["total_pages"])
+    total = row["total_pages"]
+    return dict(row, progress_percent=row["current_page"] * 100 // total if total else None)
 
 
 def find(conn, key, *, writing=False):
@@ -32,7 +33,7 @@ def find(conn, key, *, writing=False):
 
 
 def completion(page, total, old=None, manual=None, finish=None):
-    if page > total:
+    if total is not None and page > total:
         raise HTTPException(422, "当前页不能超过总页数")
     marked = manual if manual is not None else bool(old and old.manually_completed)
     done = marked or (manual is None and page == total)
@@ -97,8 +98,12 @@ def save_change(conn, old, changes, day, source, progress=None):
 
 def update_progress(conn, key, data, *, source="manual"):
     old = find(conn, key, writing=True)
-    changes = completion(data.current_page, old.total_pages, old)
-    changes["current_page"] = data.current_page
+    if data.current_page is None:
+        data = data.model_copy(update={"current_page": old.current_page})
+        changes = {"current_page": old.current_page}
+    else:
+        changes = completion(data.current_page, old.total_pages, old)
+        changes["current_page"] = data.current_page
     return save_change(conn, old, changes, data.day, source, data)
 
 
@@ -106,8 +111,22 @@ def book_router(db):
     router = APIRouter(prefix="/api/books", tags=["阅读书单"])
 
     def listing(day, deleted):
+        summary = (
+            select(
+                sessions.c.book_id,
+                func.max(sessions.c.day).label("last_read"),
+                func.sum(sessions.c.minutes).label("total_minutes"),
+                func.count().label("reading_days"),
+            )
+            .group_by(sessions.c.book_id)
+            .subquery()
+        )
         query = (
-            select(books, sessions.c.minutes, sessions.c.day.label("session_day"))
+            select(
+                books, sessions.c.minutes, sessions.c.day.label("session_day"),
+                summary.c.last_read, summary.c.total_minutes, summary.c.reading_days,
+            )
+            .outerjoin(summary, summary.c.book_id == books.c.id)
             .outerjoin(
                 sessions,
                 and_(
@@ -172,13 +191,12 @@ def book_router(db):
         with db.begin() as conn:
             old = find(conn, key, writing=True)
             changes = data.model_dump(exclude_unset=True)
-            if data.completed is not None or (
-                data.total_pages and data.total_pages != old.total_pages
-            ):
+            total = changes.get("total_pages", old.total_pages)
+            if data.completed is not None or total != old.total_pages:
                 changes.update(
                     completion(
                         old.current_page,
-                        data.total_pages or old.total_pages,
+                        total,
                         old,
                         data.completed,
                         data.finished_on,

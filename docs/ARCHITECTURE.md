@@ -18,7 +18,7 @@
 
 ## 阅读书单
 
-- Alembic 从 a20664eca3a7 升至 78e1c7b79ab7。books 保存当前状态，reading_sessions 用 (book_id, day) 唯一定位每日快照，reading_history 追加前后 JSON、来源和操作时间。删除只改 deleted_at，默认查询和反馈过滤已删除书。降级会删除三张书单表。
-- web/Books.tsx 和 web/main.tsx 共用 web/api.ts。手动 PUT /api/books/{id}/progress 与日记确认复用 books.update_progress。SELECT FOR UPDATE 串行化同书写入，一个事务内更新书、覆盖每日快照和追加历史。百分比取当前页乘 100 整除总页数。自动完成随页数回退而解除，手动完成需显式取消。
+- Alembic 从 a20664eca3a7 升至 78e1c7b79ab7，再升至 b743af911501，允许总页数为空。books 保存当前状态，reading_sessions 用 (book_id, day) 唯一定位每日快照，reading_history 追加前后 JSON、来源和操作时间。删除只改 deleted_at，默认查询和反馈过滤已删除书。降级到 78e1c7b79ab7 前必须补齐总页数，再降到 a20664eca3a7 会删除三张书单表。
+- web/Books.tsx 和 web/main.tsx 共用 web/api.ts。手动 PUT /api/books/{id}/progress 与日记确认复用 books.update_progress。SELECT FOR UPDATE 串行化同书写入，一个事务内更新书、覆盖每日快照和追加历史。已知总页数时百分比取当前页乘 100 整除总页数，否则返回 null。进度不填页码时沿用锁定行的当前页。列表以每日快照聚合最近阅读日期、已知分钟和天数。自动完成随页数回退而解除，手动完成需显式取消。
 - PUT /api/entries/{id} 的阅读项可带 book_id、book_page 和 book_minutes。省略分钟沿用活动分钟，显式 null 表示未知。main.confirm 先按版本提交日记，再逐项独立提交进度，使用日记日期，服务端指定 entry_confirm。冲突返回 409，进度失败通过成功响应的 book_errors 逐项说明。普通进度请求来源固定为 manual。
 - GET /api/stats 和周目标仍只读确认日记。POST /api/feedback 在同一个可重复读快照内组装 diary_stats 和 reading_books，兼容字段 facts 仍指日记统计。书籍状态取当前值，最近记录截至区间末，已知分钟和未知条数按区间汇总。反馈不传原文、书名、备注或书籍 ID。有书时先生成 reading_advice，再独立生成 advice，分别返回 reading_error 和 error。无书时沿用日记反馈。两类事实均为空时返回 400。

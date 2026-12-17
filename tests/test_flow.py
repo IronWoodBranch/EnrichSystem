@@ -68,6 +68,7 @@ def test_context():
     facts = {"totals": {"阅读": {"minutes": 13}}}
 
     def respond(request):
+        assert json.loads(request.content)["format"]["properties"]["focus"]["enum"] == ["阅读"]
         messages = json.loads(request.content)["messages"]
         assert json.loads(messages[-1]["content"]) == facts
         answer = dict(focus="睡眠", constraint="身体状态", action="预留休息时间")

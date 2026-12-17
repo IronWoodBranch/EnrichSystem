@@ -66,7 +66,7 @@ def reading_facts(conn, diary):
             dict(
                 current_page=row.current_page,
                 total_pages=row.total_pages,
-                progress_percent=row.current_page * 100 // row.total_pages,
+                progress_percent=(row.current_page * 100 // row.total_pages if row.total_pages else None),
                 completed=row.completed,
                 started_on=row.started_on.isoformat(),
                 finished_on=row.finished_on.isoformat() if row.finished_on else None,

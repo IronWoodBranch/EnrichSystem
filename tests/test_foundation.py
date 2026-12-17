@@ -18,6 +18,22 @@ def test_model_is_configurable(monkeypatch):
     assert Settings(_env_file=None).ollama_model == "fictional-test-model"
 
 
+def test_private_host(monkeypatch):
+    from lifeagent.config import get_settings
+
+    with pytest.raises(ValidationError):
+        Settings(_env_file=None, tailscale_ip="0.0.0.0")
+    monkeypatch.setenv("LIFEAGENT_TAILSCALE_IP", "100.90.80.70")
+    get_settings.cache_clear()
+    try:
+        with TestClient(create_app()) as client:
+            for host, code in [("100.90.80.70:8008", 200), ("100.90.80.71", 400),
+                               ("192.168.1.10", 400), ("127.0.0.1", 200)]:
+                assert client.get("/health", headers={"Host": host}).status_code == code
+    finally:
+        get_settings.cache_clear()
+
+
 def test_unknown_timezone_rejected():
     with pytest.raises(ValidationError):
         Settings(_env_file=None, timezone="fictional/unknown")

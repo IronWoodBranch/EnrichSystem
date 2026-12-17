@@ -245,3 +245,32 @@ def test_unsupported_reading_claim_does_not_block_schedule(engine):
     assert report["reading_error"] == "validation"
     assert report["reading_advice"] is None
     assert report["advice"]["focus"] == "阅读"
+
+def test_unknown_length_and_later_edit(client):
+    created = client.post("/api/books", json={"title": "虚构电子书"}).json()
+    path = "/api/books/" + created["id"]
+    assert created["total_pages"] is created["progress_percent"] is None
+    assert not created["completed"]
+    assert move(client, path, 40, 20)["progress_percent"] is None
+    facts = client.post("/api/feedback?day=" + DAY).json()["reading_books"]
+    assert facts["items"][0]["progress_percent"] is None
+    assert client.put(path, json={"total_pages": 39}).status_code == 422
+    assert client.put(path, json={"total_pages": 80}).json()["progress_percent"] == 50
+    assert client.put(path, json={"total_pages": None}).json()["progress_percent"] is None
+    assert client.put(path, json={"completed": True}).json()["completed"]
+    assert client.put(path, json={"completed": False}).json()["completed"] is False
+    assert client.put(path, json={"total_pages": 40}).json()["completed"]
+
+
+def test_minutes_only_and_lifetime_summary(client):
+    path = add(client, total_pages=None)
+    move(client, path, 34, 12, "2026-01-01")
+    response = client.put(path + "/progress", json={"day": DAY, "minutes": 21})
+    assert response.json()["current_page"] == 34
+    key, data = draft(client)
+    data["items"][0].update(book_id=path.split("/")[-1], book_minutes=23)
+    assert client.put(key, json=data).json()["book_errors"] == []
+    book = client.get("/api/books?day=2025-12-01").json()[0]
+    assert book["current_page"] == 34 and book["last_read"] == DAY
+    assert book["reading_days"] == 2 and book["total_minutes"] == 35
+    assert book["session_day"] is None

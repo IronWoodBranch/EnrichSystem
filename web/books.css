@@ -1,27 +1,3 @@
-.shelf footer,
-.book-actions {
-  flex-wrap: wrap;
-}
-.shelf footer + footer {
-  margin-top: 10px;
-}
-.shelf h3 {
-  font-size: 16px;
-  margin: 10px 0;
-  overflow-wrap: anywhere;
-}
-.shelf progress {
-  margin: 12px 0 2px;
-}
-.book-title {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 14px;
-}
-.book-title h3 {
-  margin: 0;
-}
 .spine {
   display: grid;
   place-items: center;
@@ -79,15 +55,7 @@
   min-height: 68px;
   margin: 0;
 }
-.book-actions {
-  display: flex;
-  gap: 5px;
-  margin-top: 10px;
-}
-.book-actions button {
-  font-size: 14px;
-  padding: 8px 10px;
-}
+
 .operation,
 .review {
   margin-top: 14px;
@@ -97,14 +65,332 @@
 .operation p {
   margin: 4px 0;
 }
-@media (max-width: 480px) {
+.summary .review b {
+  color: #203f37;
+}
+.library-heading,
+.tools,
+.filters,
+.row-tools,
+.title-cell,
+.paging div,
+.saved,
+.find,
+.sort {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.library-heading {
+  justify-content: space-between;
+  margin: 30px 0 24px;
+}
+.catalog {
+  padding: 0;
+  overflow: hidden;
+}
+.tools {
+  padding: 18px 22px;
+  flex-wrap: wrap;
+}
+.filters {
+  gap: 3px;
+  margin-right: auto;
+}
+.filters button,
+.row-tools button,
+.paging button {
+  font-size: 14px;
+  padding: 7px 11px;
+  border-radius: 9px;
+}
+.filters button {
+  background: transparent;
+  color: #557064;
+  gap: 5px;
+}
+.filters button[aria-pressed="true"] {
+  color: #164e3c;
+  background: #e1efde;
+}
+.find,
+.sort {
+  background: #fafbf8;
+  border: 1px solid #dfe6dc;
+  border-radius: 10px;
+  padding-left: 10px;
+  color: #527064;
+  gap: 4px;
+}
+.find:focus-within,
+.sort:focus-within {
+  outline: 2px solid #60917a;
+}
+.tools input,
+.tools select {
+  background: transparent;
+  border: 0;
+  outline: none;
+  color: #203f37;
+  font-size: 14px;
+  padding: 8px 6px;
+}
+.find input {
+  width: 175px;
+}
+.saved {
+  padding: 10px 24px;
+  background: #edf7e5;
+}
+.book-line {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(120px, 1.2fr) 1fr 1fr 145px;
+  gap: 22px;
+  align-items: center;
+  padding: 14px 24px;
+  border-top: 1px solid #e9eee7;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.book-line:hover {
+  background: #fafbf8;
+}
+.book-line.columns {
+  padding-block: 10px;
+  color: #62766d;
+  font-size: 13px;
+  background: #f6f8f3;
+}
+.columns span:last-child {
+  text-align: right;
+  padding-right: 12px;
+}
+.title-cell {
+  padding: 0;
+  color: #1f4437;
+  text-align: left;
+  background: none;
+  justify-content: start;
+  border-radius: 4px;
+  gap: 13px;
+}
+.title-cell:hover .name {
+  text-decoration: underline;
+}
+.title-cell > span:last-child {
+  min-width: 0;
+}
+.name {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  font-size: 16px;
+  line-height: 1.4;
+}
+.title-cell small {
+  font-size: 12px;
+  font-weight: 500;
+  color: #267457;
+}
+.title-cell .finished {
+  color: #83603f;
+}
+.spine {
+  flex-shrink: 0;
+  width: 35px;
+  height: 47px;
+}
+.meter div {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+  overflow-wrap: anywhere;
+}
+.meter em {
+  font-style: normal;
+  color: #40755d;
+  font-weight: 600;
+}
+.meter progress {
+  display: block;
+  margin: 6px 0 0;
+  height: 5px;
+}
+.meter progress::-webkit-progress-value {
+  background: #579177;
+}
+.elapsed small {
+  display: block;
+}
+.recent {
+  color: #62766d;
+}
+.row-tools {
+  justify-content: end;
+  gap: 5px;
+}
+.row-tools button {
+  white-space: nowrap;
+  background: #eaf3ea;
+  color: #1c6144;
+}
+.row-tools .ghost {
+  background: transparent;
+  padding: 7px;
+}
+.row-tools .ghost:hover {
+  background: #edf2e9;
+}
+.empty {
+  display: grid;
+  justify-items: center;
+  padding: 55px 10px;
+  border-top: 1px solid #e9eee7;
+}
+.empty svg {
+  width: 42px;
+  height: 42px;
+  color: #6a947d;
+}
+.shelf h3 {
+  font-size: 17px;
+  overflow-wrap: anywhere;
+  margin: 12px 0 5px;
+}
+.paging {
+  border-top: 1px solid #e9eee7;
+  padding: 12px 24px;
+  font-size: 14px;
+}
+.shelf dialog {
+  background: white;
+  border: 0;
+  color: inherit;
+  max-height: 88dvh;
+  width: min(480px, 94vw);
+  max-width: 94vw;
+  border-radius: 20px;
+  padding: 22px;
+  box-shadow: 0 24px 100px #152e2933;
+}
+.shelf dialog::backdrop {
+  background: #152c2866;
+  backdrop-filter: blur(3px);
+}
+.shelf dialog footer {
+  flex-wrap: wrap;
+}
+.shelf dialog .remove {
+  margin-top: 12px;
+  color: #a34837;
+}
+.shelf dialog form button {
+  width: 100%;
+  margin-top: 14px;
+}
+.shelf dialog .book-panel {
+  background: #f6f8f4;
+}
+.shelf dialog .book-panel small + label {
+  margin-top: 12px;
+}
+@media (max-width: 940px) {
+  .book-line {
+    gap: 12px;
+    padding-inline: 15px;
+    grid-template-columns: minmax(0, 1.6fr) minmax(105px, 1fr) 96px 90px 140px;
+  }
+  .tools {
+    padding: 14px;
+  }
+  .filters {
+    width: 100%;
+  }
+  .find {
+    flex: 1;
+    min-width: 0;
+  }
+  .find input {
+    width: 100%;
+  }
+}
+@media (max-width: 760px) {
+  .library-heading {
+    margin: 18px 0;
+  }
+  .library-heading small {
+    font-size: 12px;
+  }
+  .library-heading button {
+    padding: 9px 12px;
+    white-space: nowrap;
+  }
+  .book-line.columns {
+    display: none;
+  }
+  .book-line {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px 12px;
+    font-size: 13px;
+  }
+  .title-cell {
+    grid-column: 1/-1;
+  }
+  .meter {
+    grid-column: 1/-1;
+  }
+  .elapsed small {
+    display: inline;
+    margin-left: 6px;
+  }
+  .recent {
+    grid-column: 1;
+    grid-row: 4;
+  }
+  .recent:before {
+    content: "上次阅读 · ";
+  }
+  .elapsed {
+    grid-column: 1;
+    grid-row: 3;
+  }
+  .row-tools {
+    grid-column: 2;
+    grid-row: 3/5;
+    gap: 0;
+  }
+  .filters {
+    justify-content: space-between;
+    gap: 0;
+  }
+  .filters button {
+    font-size: 13px;
+    padding: 7px;
+  }
+  .tools {
+    gap: 8px;
+    padding: 12px;
+  }
+  .tools input,
+  .tools select {
+    font-size: 13px;
+  }
   .book-panel .book-fields {
     grid-template-columns: 1fr;
   }
-  .book-actions button {
-    padding: 7px;
+  .shelf dialog {
+    padding: 16px;
   }
 }
-.summary .review b {
-  color: #203f37;
+.book-panel summary {
+  font-size: 14px;
+  color: #27624e;
+  cursor: pointer;
+  padding: 6px 0;
+}
+.book-panel details[open] summary {
+  margin-bottom: 10px;
 }
