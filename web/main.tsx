@@ -59,22 +59,26 @@ async function api<T>(
   return r.json();
 }
 
+//第一个config是从参数里取什么
+//第二个是定义，config的类型是Config
 function App({ config }: { config: Config }) {
-  const [day, date] = useState(config.today),
-    [weekly, week] = useState(false);
-  const [text, write] = useState(""),
-    [editing, edit] = useState<Entry | null>(null);
-  const [rows, list] = useState<Entry[]>([]),
-    [stats, show] = useState<Stats>();
-  const [busy, setBusy] = useState(""),
-    [error, warn] = useState(""),
-    [report, reply] = useState<Report>();
-  const [category, choose] = useState("阅读"),
-    [target, aim] = useState(120);
-  const [all, history] = useState(false),
-    [offset, page] = useState(0),
-    [revision, refresh] = useState(0);
+  const [day, date] = useState(config.today);
+  const [weekly, week] = useState(false);
+  const [text, write] = useState("");
+  const [editing, edit] = useState<Entry | null>(null);
+  const [rows, list] = useState<Entry[]>([]);
+  const [stats, show] = useState<Stats>();
+  const [busy, setBusy] = useState("");
+  const [error, warn] = useState("");
+  const [report, reply] = useState<Report>();
+  const [category, choose] = useState("阅读");
+  const [target, aim] = useState(120);
+  const [all, history] = useState(false);
+  const [offset, page] = useState(0);
+  const [revision, refresh] = useState(0);
   const query = "?day=" + day + "&weekly=" + weekly;
+  //第二个参数是依赖，依赖变化时，useEffect会重新执行
+  //这个是组件挂载时执行
   useEffect(() => {
     let active = true;
     show(undefined);
@@ -109,6 +113,8 @@ function App({ config }: { config: Config }) {
       setBusy("");
     }
   }
+  //刷新页面，page是上面的const[offset, page] = useState(0);
+  //refresh是上面的const[revision, refresh] = useState(0);
   function reload() {
     page(0);
     refresh((n) => n + 1);
