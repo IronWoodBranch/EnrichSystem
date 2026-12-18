@@ -57,10 +57,12 @@ class MockClient:
                     {"category": "阅读", "description": "虚构阅读", "minutes": 20}
                 ]
             }
+        elif schema["title"] == "WorkoutReview":
+            content = {"observation": "有训练记录", "action": "保持短记录习惯"}
         else:
             facts = json.loads(messages[-1]["content"])
             content = {
-                "focus": next(iter(facts["totals"])),
+                "focus": next(iter(facts["diary_stats"]["totals"]), "运动"),
                 "constraint": "信息不足",
                 "action": "补充记录",
             }

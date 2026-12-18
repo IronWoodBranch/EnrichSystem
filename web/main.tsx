@@ -14,9 +14,11 @@ import {
   Check,
 } from "lucide-react";
 import "./style.css";
+import { api } from "./api";
+import { Workouts, type Summary } from "./Workouts";
 
 type Item = { category: string; description: string; minutes: number | null };
-type Entry = {
+export type Entry = {
   id: string;
   text: string;
   items: Item[];
@@ -33,31 +35,14 @@ type Stats = {
 };
 type Report = {
   facts: Stats;
+  diary_stats: Pick<Stats, "totals">;
+  workout_stats: Summary;
+  workout_review: { observation: string; action: string } | null;
+  workout_error: string | null;
   advice: null | { focus: string; constraint: string; action: string };
   error: string;
 };
 type Config = { today: string; model: string; categories: string[] };
-
-async function api<T>(
-  path: string,
-  method = "GET",
-  body?: unknown,
-): Promise<T> {
-  const r = await fetch("/api/" + path, {
-    method,
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-  });
-  if (!r.ok) {
-    const data = await r.json().catch(() => ({}));
-    throw Error(
-      typeof data.detail === "string"
-        ? data.detail
-        : "操作失败，请检查输入内容、分钟数或数据库迁移",
-    );
-  }
-  return r.json();
-}
 
 function App({ config }: { config: Config }) {
   const [day, date] = useState(config.today),
@@ -74,6 +59,7 @@ function App({ config }: { config: Config }) {
   const [all, history] = useState(false),
     [offset, page] = useState(0),
     [revision, refresh] = useState(0);
+  const [offer, setOffer] = useState<Entry>();
   const query = "?day=" + day + "&weekly=" + weekly;
   useEffect(() => {
     let active = true;
@@ -160,6 +146,7 @@ function App({ config }: { config: Config }) {
             aria-label="查看日期"
             value={day}
             onChange={(e) => {
+              setOffer(undefined);
               date(e.target.value);
               page(0);
             }}
@@ -219,6 +206,11 @@ function App({ config }: { config: Config }) {
                         items,
                         day,
                       });
+                      setOffer(
+                        items.some((i) => i.category === "运动")
+                          ? { ...editing, confirmed: true }
+                          : undefined,
+                      );
                       date(day);
                       edit(null);
                       reload();
@@ -319,6 +311,17 @@ function App({ config }: { config: Config }) {
                 </form>
               )}
             </article>
+            <Workouts
+              day={day}
+              revision={revision}
+              offer={offer}
+              dismiss={() => setOffer(undefined)}
+              entries={rows}
+              saved={(d) => {
+                date(d);
+                reload();
+              }}
+            />
             <article>
               <footer>
                 <h2>生活记录</h2>
@@ -360,6 +363,7 @@ function App({ config }: { config: Config }) {
                               "entries/" + r.id + "?version=" + r.version,
                               "DELETE",
                             );
+                            if (offer?.id === r.id) setOffer(undefined);
                             reload();
                           })
                         }
@@ -426,7 +430,9 @@ function App({ config }: { config: Config }) {
                   <progress value={v.minutes} max={minutes || 1} />
                 </div>
               ))}
-              <small>仅统计已确认活动 · {unknown} 项时长未知</small>
+              <small>
+                运动仅统计训练，其他取自已确认日记 · {unknown} 项时长未知
+              </small>
               <button
                 className="wide"
                 disabled={!totals.length}
@@ -441,6 +447,32 @@ function App({ config }: { config: Config }) {
               </button>
               {report && (
                 <div>
+                  <h3>日记事实</h3>
+                  {Object.entries(report.diary_stats.totals).map(([c, v]) => (
+                    <p key={c}>
+                      {c} · {v.count} 项，已知 {v.minutes} 分钟，未知{" "}
+                      {v.unknown} 项
+                    </p>
+                  ))}
+                  {!Object.keys(report.diary_stats.totals).length && (
+                    <p>暂无非运动活动</p>
+                  )}
+                  <h3>训练事实</h3>
+                  <p>
+                    {report.workout_stats.session_count} 次 ·{" "}
+                    {report.workout_stats.total_minutes} 分钟 ·{" "}
+                    {report.workout_stats.active_days} 天有训练记录
+                  </p>
+                  {report.workout_review && (
+                    <p>
+                      运动评价 · {report.workout_review.observation}。建议
+                      {report.workout_review.action}。
+                    </p>
+                  )}
+                  {report.workout_error && (
+                    <p>运动评价暂不可用（{report.workout_error}）</p>
+                  )}
+                  <h3>生活安排</h3>
                   {advice ? (
                     <>
                       <p>
@@ -472,6 +504,7 @@ function App({ config }: { config: Config }) {
                 <Target />
                 每周目标
               </h2>
+              <small>运动目标按训练分钟计算</small>
               {!weekly ? (
                 <button
                   className="ghost"

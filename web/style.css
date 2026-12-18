@@ -262,3 +262,80 @@ footer input {
     flex-wrap: wrap;
   }
 }
+
+.training footer {
+  flex-wrap: wrap;
+}
+.training-week,
+.training-offer,
+.training form {
+  margin: 16px 0;
+  background: #f1f6ed;
+  border-radius: 16px;
+  padding: 16px;
+}
+.training-week p {
+  font-size: 22px;
+  margin: 6px 0;
+}
+.training-kinds,
+.training-inputs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin: 10px 0;
+}
+.training-inputs {
+  grid-template-columns: 1.6fr 1fr 1fr;
+}
+.training label {
+  min-width: 0;
+  display: block;
+  font-size: 14px;
+}
+.training input,
+.training select,
+.training textarea {
+  width: 100%;
+  display: block;
+  margin: 4px 0;
+}
+.training textarea {
+  min-height: 74px;
+}
+.training details {
+  margin-bottom: 12px;
+}
+.training summary {
+  cursor: pointer;
+  color: #23634e;
+}
+.training .link-training {
+  width: 100%;
+  background: white;
+  color: #23634e;
+  justify-content: space-between;
+  margin-top: 6px;
+  padding: 8px 0;
+}
+.link-training span {
+  flex: 1;
+  text-align: left;
+  overflow-wrap: anywhere;
+  font-weight: 400;
+}
+.training [role="alert"] {
+  color: #993919;
+}
+@media (max-width: 560px) {
+  .training-inputs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .training-inputs label:first-child {
+    grid-column: 1/-1;
+  }
+  .training-kinds {
+    font-size: 13px;
+    gap: 4px;
+  }
+}

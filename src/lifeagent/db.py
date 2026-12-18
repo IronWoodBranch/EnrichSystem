@@ -3,6 +3,9 @@
 from sqlalchemy import (
     JSON,
     Boolean,
+    CheckConstraint,
+    DateTime,
+    ForeignKey,
     Column,
     Date,
     Integer,
@@ -58,4 +61,22 @@ reports = Table(
     Column("id", String, primary_key=True),
     Column("facts", JSON),
     Column("trace", JSON),
+)
+
+workouts = Table(
+    "workouts",
+    metadata,
+    Column("id", String, primary_key=True),
+    Column("day", Date, nullable=False, index=True),
+    Column("kind", String, nullable=False),
+    Column("minutes", Integer, nullable=False),
+    Column("notes", String(1000)),
+    Column(
+        "entry_id", String, ForeignKey("entries.id", ondelete="SET NULL"), index=True
+    ),
+    Column("deleted_at", DateTime(timezone=True)),
+    Column("created_at", DateTime(timezone=True), nullable=False),
+    Column("updated_at", DateTime(timezone=True), nullable=False),
+    CheckConstraint("minutes BETWEEN 1 AND 1440", name="workout_duration"),
+    CheckConstraint("kind IN ('有氧', '力量', '其他')", name="workout_kind"),
 )

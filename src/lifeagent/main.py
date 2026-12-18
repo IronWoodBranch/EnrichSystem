@@ -14,6 +14,7 @@ from .db import create_database_engine, entries, goals, reports
 from .llm import MockClient, Ollama
 from .schemas import Category, Goal, Input, Revision
 from .stats import summarize
+from .workouts import workout_router
 
 
 def create_app(engine=None, client=None):
@@ -24,6 +25,7 @@ def create_app(engine=None, client=None):
     settings = get_settings()
     db = engine or create_database_engine(settings)
     model = client or (MockClient() if settings.mock else Ollama(settings))
+    app.include_router(workout_router(db, settings.timezone))
     visible = [c for c in entries.c if c.name != "trace"]
 
     @app.get("/health")
@@ -135,19 +137,32 @@ def create_app(engine=None, client=None):
 
     @app.get("/api/stats")
     def stats(day: date, weekly: bool = False):
-        with db.connect() as conn:
+        with db.connect().execution_options(isolation_level="REPEATABLE READ") as conn:
             return summarize(conn, day, weekly)
 
     @app.post("/api/feedback")
     def feedback(day: date, weekly: bool = False):
         facts = stats(day, weekly)
         if not facts["totals"]:
-            raise HTTPException(400, "请先确认记录")
+            raise HTTPException(400, "请先确认非运动活动或保存训练")
+        training = facts["workout_stats"]
+        review = review_trace = None
+        if training["session_count"]:
+            review, review_trace = ai.review_training(model, training)
         advice, trace = ai.feedback(model, facts)
+        trace["workout"] = review_trace
         key = str(uuid4())
         with db.begin() as conn:
             conn.execute(insert(reports).values(id=key, facts=facts, trace=trace))
-        return dict(id=key, facts=facts, advice=advice, error=trace["error"])
+        return dict(
+            id=key,
+            facts=facts,
+            advice=advice,
+            error=trace["error"],
+            workout_review=review,
+            workout_error=review_trace and review_trace["error"],
+            **ai.feedback_sources(facts),
+        )
 
     dist = Path(__file__).resolve().parents[2] / "web" / "dist"
     if dist.is_dir():
